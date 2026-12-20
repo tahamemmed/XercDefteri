@@ -1,98 +1,244 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from "react";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+// Təkrar istifadə olunan komponent
+type FormFieldProps = {
+  title: string;
+  value: string;
+  placeholder: string;
+  error: string;
+  keyboardType?: "default" | "decimal-pad";
+  onChangeText: (text: string) => void;
+};
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+function FormField({
+  title,
+  value,
+  placeholder,
+  error,
+  keyboardType = "default",
+  onChangeText,
+}: FormFieldProps) {
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <View style={styles.field}>
+      <Text style={styles.label}>{title}</Text>
+
+      <TextInput
+        style={styles.input}
+        value={value}
+        placeholder={placeholder}
+        keyboardType={keyboardType}
+        onChangeText={onChangeText}
+      />
+
+      {error !== "" && <Text style={styles.error}>{error}</Text>}
+    </View>
   );
 }
 
-export default function HomeScreen() {
+export default function Index() {
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [amountError, setAmountError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+
+  const categories = ["Ərzaq", "Nəqliyyat", "Əyləncə"];
+
+  const addExpense = () => {
+    let valid = true;
+
+    setNameError("");
+    setAmountError("");
+    setCategoryError("");
+
+    if (!name.trim()) {
+      setNameError("Ad boş ola bilməz");
+      valid = false;
+    }
+
+    const number = Number(amount.replace(",", "."));
+
+    if (!amount.trim() || !Number.isFinite(number) || number <= 0) {
+      setAmountError("Məbləğ 0-dan böyük olmalıdır");
+      valid = false;
+    }
+
+    if (!category) {
+      setCategoryError("Kateqoriya seçilməlidir");
+      valid = false;
+    }
+
+    if (!valid) return;
+
+    Alert.alert("Uğurlu!", `${category}: ${number} ₼ əlavə olundu`);
+
+    setName("");
+    setAmount("");
+    setCategory("");
+  };
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.title}>Xərc Dəftəri</Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <Text style={styles.subtitle}>Yeni xərc əlavə et</Text>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        <FormField
+          title="Xərcin adı"
+          value={name}
+          placeholder="Məsələn: Market"
+          error={nameError}
+          onChangeText={setName}
+        />
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <FormField
+          title="Məbləğ (₼)"
+          value={amount}
+          placeholder="Məsələn: 12"
+          error={amountError}
+          keyboardType="decimal-pad"
+          onChangeText={setAmount}
+        />
+
+        <Text style={styles.label}>Kateqoriya</Text>
+
+        <View style={styles.categories}>
+          {categories.map((item) => (
+            <TouchableOpacity
+              key={item}
+              style={[
+                styles.categoryButton,
+                category === item && styles.selectedCategory,
+              ]}
+              onPress={() => {
+                setCategory(item);
+                setCategoryError("");
+              }}
+            >
+              <Text
+                style={[
+                  styles.categoryText,
+                  category === item && styles.selectedText,
+                ]}
+              >
+                {item}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {categoryError !== "" && (
+          <Text style={styles.error}>{categoryError}</Text>
+        )}
+
+        <TouchableOpacity style={styles.addButton} onPress={addExpense}>
+          <Text style={styles.addButtonText}>Xərc əlavə et</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    flexGrow: 1,
+    backgroundColor: "#f3f4f6",
+    padding: 24,
+    paddingTop: 65,
   },
   title: {
-    textAlign: 'center',
+    fontSize: 30,
+    fontWeight: "bold",
+    textAlign: "center",
+    color: "#1e293b",
   },
-  code: {
-    textTransform: 'uppercase',
+  subtitle: {
+    fontSize: 17,
+    textAlign: "center",
+    color: "#64748b",
+    marginTop: 10,
+    marginBottom: 30,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  field: {
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: 8,
+    color: "#334155",
+  },
+  input: {
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 10,
+    padding: 15,
+    fontSize: 16,
+  },
+  error: {
+    color: "#dc2626",
+    fontSize: 13,
+    marginTop: 5,
+  },
+  categories: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: 5,
+    marginBottom: 8,
+  },
+  categoryButton: {
+    flex: 1,
+    paddingVertical: 13,
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 9,
+    alignItems: "center",
+  },
+  selectedCategory: {
+    backgroundColor: "#2563eb",
+    borderColor: "#2563eb",
+  },
+  categoryText: {
+    fontSize: 13,
+    color: "#334155",
+    fontWeight: "600",
+  },
+  selectedText: {
+    color: "white",
+  },
+  addButton: {
+    backgroundColor: "#2563eb",
+    padding: 16,
+    borderRadius: 10,
+    alignItems: "center",
+    marginTop: 25,
+    marginBottom: 30,
+  },
+  addButtonText: {
+    color: "white",
+    fontSize: 17,
+    fontWeight: "bold",
   },
 });
